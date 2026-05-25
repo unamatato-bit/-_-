@@ -33,8 +33,10 @@ echo Python:
 %PYTHON_CMD% --version
 echo.
 
-if exist ".deps" (
-    set "PYTHONPATH=%CD%\.deps;%PYTHONPATH%"
+set "VENDOR_DIR=%LOCALAPPDATA%\PozhRiskCheck\vendor"
+
+if exist "%VENDOR_DIR%" (
+    set "PYTHONPATH=%VENDOR_DIR%;%PYTHONPATH%"
 )
 
 if not exist "rules\rules_1140_buildings.yaml" (
@@ -49,9 +51,10 @@ if not exist "rules\rules_1140_buildings.yaml" (
 echo Checking dependencies...
 %PYTHON_CMD% -c "import yaml, docx, openpyxl" >nul 2>&1
 if errorlevel 1 (
-    echo Installing dependencies into local .deps folder...
-    if not exist ".deps" mkdir ".deps"
-    %PYTHON_CMD% -m pip install -r requirements.txt --target ".deps"
+    echo Installing dependencies into:
+    echo %VENDOR_DIR%
+    if not exist "%VENDOR_DIR%" mkdir "%VENDOR_DIR%"
+    %PYTHON_CMD% -m pip install -r requirements.txt --target "%VENDOR_DIR%" --upgrade --force-reinstall
     if errorlevel 1 (
         echo.
         echo ERROR: Failed to install dependencies.
@@ -59,7 +62,7 @@ if errorlevel 1 (
         pause
         exit /b 1
     )
-    set "PYTHONPATH=%CD%\.deps;%PYTHONPATH%"
+    set "PYTHONPATH=%VENDOR_DIR%;%PYTHONPATH%"
 )
 
 echo.

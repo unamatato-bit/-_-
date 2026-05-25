@@ -9,6 +9,7 @@ check-output/
 .venv/
 venv/
 .deps/
+.vendor/
 
 *.log
 .DS_Store
