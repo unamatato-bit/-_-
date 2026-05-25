@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ПожРиск-Check v1.4 — Проверка отчётов пожарного риска</title>
+<style>
+:root{
+  --bg:#0d1117;--s1:#161b22;--s2:#21262d;--s3:#30363d;
+  --border:#30363d;--border2:#484f58;
+  --accent:#4493f8;--accent-bg:rgba(68,147,248,.12);
+  --green:#3fb950;--red:#f85149;--yellow:#d29922;--orange:#db6d28;
+  --text:#e6edf3;--muted:#7d8590;--subtle:#6e7681;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);
+  font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.5}
+.layout{display:grid;grid-template-rows:56px 1fr;height:100vh}
+.topbar{display:flex;align-items:center;gap:12px;padding:0 24px;
+  border-bottom:1px solid var(--border);background:var(--s1)}
+.logo-flame{font-size:22px}
+.logo-name{font-size:16px;font-weight:700}
+.logo-tag{font-size:11px;color:var(--muted);background:var(--s2);
+  border:1px solid var(--border);border-radius:4px;padding:1px 7px}
+.topbar-right{margin-left:auto;font-size:12px;color:var(--muted)}
+.body{display:grid;grid-template-columns:330px 1fr;overflow:hidden}
+.sidebar{border-right:1px solid var(--border);display:flex;
+  flex-direction:column;overflow-y:auto;background:var(--s1)}
+.main{overflow-y:auto;padding:24px}
+.sb-section{padding:16px;border-bottom:1px solid var(--border)}
+.sb-label{font-size:10px;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.drop{border:1.5px dashed var(--border2);border-radius:12px;
+  padding:24px 16px;text-align:center;cursor:pointer;transition:.2s;
+  background:var(--s2)}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-bg)}
+.drop-icon{font-size:30px;margin-bottom:8px;display:block;opacity:.6}
+.drop:hover .drop-icon,.drop.over .drop-icon{opacity:1}
+.drop-title{font-size:13px;font-weight:500}
+.drop-sub{font-size:11px;color:var(--muted);margin-top:3px}
+#fileInput{display:none}
+.file-chip{display:flex;align-items:center;gap:8px;background:var(--s2);
+  border:1px solid var(--border);border-radius:8px;padding:8px 11px;margin-top:8px}
+.chip-ext{font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;flex-shrink:0}
+.ext-docx{background:#0d419d;color:#79c0ff}
+.ext-pdf{background:#6e1a1a;color:#ffa198}
+.chip-name{flex:1;font-size:12px;font-weight:500;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.chip-size{font-size:11px;color:var(--muted)}
+.chip-del{cursor:pointer;color:var(--muted);font-size:18px;flex-shrink:0}
+.chip-del:hover{color:var(--red)}
+textarea{width:100%;height:130px;background:var(--s2);border:1px solid var(--border);
+  color:var(--text);border-radius:8px;padding:9px 11px;font-size:12px;
+  font-family:'Segoe UI',sans-serif;resize:vertical;outline:none}
+textarea:focus{border-color:var(--accent)}
+select{background:var(--s2);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:8px 10px;font-size:12px;width:100%;outline:none;cursor:pointer}
+.btn{border:none;border-radius:8px;padding:10px 16px;font-size:13px;
+  font-weight:600;cursor:pointer;transition:.15s;display:flex;
+  align-items:center;justify-content:center;gap:7px;width:100%;
+  font-family:'Segoe UI',sans-serif}
+.btn-run{background:var(--accent);color:#fff}
+.btn-run:hover{background:#58a6ff}
+.btn-run:disabled{background:var(--s3);color:var(--muted);cursor:not-allowed}
+.btn-sec{background:var(--s2);color:var(--text);border:1px solid var(--border)}
+.btn-sec:hover{border-color:var(--border2)}
+.sb-btns{padding:14px 16px;display:flex;flex-direction:column;gap:8px;margin-top:auto}
+.spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.25);
+  border-top-color:#fff;border-radius:50%;animation:r .7s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.placeholder{display:flex;flex-direction:column;align-items:center;
+  justify-content:center;height:62vh;gap:12px;text-align:center;color:var(--muted)}
+.ph-icon{font-size:50px;opacity:.15}
+.ph-title{font-size:16px;font-weight:500;color:var(--text);opacity:.4}
+.ph-sub{font-size:13px;max-width:330px;line-height:1.6}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.stat{background:var(--s1);border:1px solid var(--border);
+  border-radius:10px;padding:14px 16px}
+.stat-n{font-size:28px;font-weight:700;line-height:1}
+.stat-l{font-size:11px;color:var(--muted);margin-top:3px}
+.s-all .stat-n{color:var(--text)}
+.s-ok .stat-n{color:var(--green)}
+.s-err .stat-n{color:var(--red)}
+.s-wrn .stat-n{color:var(--yellow)}
+.prog{margin-bottom:18px}
+.prog-head{display:flex;justify-content:space-between;font-size:12px;
+  color:var(--muted);margin-bottom:5px}
+.prog-track{height:5px;background:var(--s3);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:var(--green);border-radius:99px;transition:width .5s}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;
+  font-size:12px;color:var(--muted);align-items:center}
+.meta-chip{background:var(--s2);border:1px solid var(--border);
+  border-radius:5px;padding:2px 8px;color:var(--text)}
+.meta-chip.info{background:var(--accent-bg);border-color:rgba(68,147,248,.35);color:#79c0ff}
+.filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+.fb{border:1px solid var(--border);background:var(--s2);color:var(--muted);
+  border-radius:5px;padding:3px 11px;font-size:11px;cursor:pointer;font-weight:500}
+.fb:hover{border-color:var(--border2);color:var(--text)}
+.fb.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rows{display:flex;flex-direction:column;gap:3px}
+.row{display:grid;grid-template-columns:22px 180px 1fr 86px;gap:10px;
+  align-items:start;padding:9px 12px;border-radius:8px;
+  border:1px solid transparent;font-size:12.5px}
+.row:hover{background:var(--s2)}
+.row.rc{border-color:rgba(248,81,73,.25);background:rgba(248,81,73,.05)}
+.row.rm{border-color:rgba(219,109,40,.25);background:rgba(219,109,40,.04)}
+.row.rp{border-color:rgba(63,185,80,.18);background:rgba(63,185,80,.03)}
+.row.rs{opacity:.4}
+.row.hide{display:none}
+.ri{font-size:13px;font-weight:600}
+.rc .ri{color:var(--red)}.rm .ri{color:var(--orange)}
+.rp .ri{color:var(--green)}.rw .ri{color:var(--muted)}.rs .ri{color:var(--subtle)}
+.rid{font-family:monospace;font-size:10.5px;color:var(--subtle);
+  word-break:break-all;line-height:1.4}
+.rdesc{color:var(--text);line-height:1.45}
+.rcomment{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4}
+.rsec{font-size:10.5px;color:#79c0ff;margin-top:2px}
+.rref{font-size:10.5px;color:var(--subtle);margin-top:2px}
+.badge{display:inline-block;font-size:10px;font-weight:600;
+  padding:2px 8px;border-radius:99px;white-space:nowrap}
+.bc{background:rgba(248,81,73,.15);color:#ffa198}
+.bm{background:rgba(219,109,40,.15);color:#ffa657}
+.bp{background:rgba(63,185,80,.12);color:#7ee787}
+.bw{background:var(--s3);color:var(--muted)}
+.bs{background:var(--s3);color:var(--subtle)}
+.grp{font-size:11px;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.07em;
+  padding:14px 12px 6px;border-top:1px solid var(--border);margin-top:6px}
+.grp:first-child{border-top:none;margin-top:0}
+.err{background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.3);
+  border-radius:10px;padding:16px;color:#ffa198;font-size:13px;
+  line-height:1.7;white-space:pre-wrap}
+.info-banner{background:var(--accent-bg);border:1px solid rgba(68,147,248,.3);
+  border-radius:8px;padding:10px 12px;font-size:11.5px;color:#79c0ff;
+  line-height:1.5;margin-top:8px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <div class="topbar">
+    <span class="logo-flame">&#128293;</span>
+    <span class="logo-name">ПожРиск-Check</span>
+    <span class="logo-tag">v1.4</span>
+    <span class="topbar-right">73 правила &middot; СП 505 &middot; Приказ МЧС &#8470;1140 &middot; работает офлайн в браузере</span>
+  </div>
+
+  <div class="body">
+    <div class="sidebar">
+
+      <div class="sb-section">
+        <div class="sb-label">1 &mdash; Загрузите отчёт</div>
+        <div class="drop" id="dz">
+          <span class="drop-icon">&#128196;</span>
+          <div class="drop-title">Перетащите файл или нажмите</div>
+          <div class="drop-sub">DOCX (рекомендуется) &middot; PDF</div>
+        </div>
+        <input type="file" id="fileInput" accept=".docx,.pdf">
+        <div id="fileChip"></div>
+        <div class="info-banner" id="docxInfo" style="display:none">
+          &#9888; DOCX читается встроенным парсером прямо в браузере.
+          Если не сработает &mdash; используйте поле «Вставить текст» ниже.
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-label">или &mdash; Вставьте текст отчёта</div>
+        <textarea id="pasteArea" placeholder="Откройте отчёт в Word, выделите весь текст (Ctrl+A), скопируйте (Ctrl+C) и вставьте сюда (Ctrl+V)..."></textarea>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-label">2 &mdash; Набор правил</div>
+        <select id="ruleSet">
+          <option value="1140">Здания Ф1&ndash;Ф4 &middot; Приказ МЧС &#8470;1140 (73 правила)</option>
+        </select>
+      </div>
+
+      <div class="sb-btns">
+        <button class="btn btn-run" id="runBtn" disabled>
+          <span id="bIcon">&#9654;</span><span id="bText">Проверить отчёт</span>
+        </button>
+        <button class="btn btn-sec" id="clrBtn" style="display:none">&#10005; Сбросить</button>
+      </div>
+
+    </div>
+
+    <div class="main" id="main">
+      <div class="placeholder">
+        <div class="ph-icon">&#128269;</div>
+        <div class="ph-title">Загрузите отчёт для проверки</div>
+        <div class="ph-sub">Перетащите DOCX-файл в панель слева, либо вставьте текст отчёта в поле. Проверка идёт прямо в браузере &mdash; файл никуда не отправляется.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+
+// ════════════ ВСТРОЕННЫЕ ПРАВИЛА (73 шт) ════════════
+var RULES = [{"id":"SP505_TITLE_PAGE","group":"structure","description":"Титульный лист: наименование и адрес объекта","section":"title_page","type":"section_presence","title_regex":"(?i)(титул|расчет.{0,30}пожарн|оценк.{0,20}пожарн)","severity":"critical","reference":"СП 505.1311500.2021, п. 4.2","section_hint":"Титульный лист"},{"id":"SP505_TITLE_REQUISITES","group":"structure","description":"Титул: реквизиты организации-разработчика и лицензии МЧС","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)лицензи.{0,50}(?:мчс|пожарн|противопожарн)","(?i)(?:мчс|министерств).{0,50}лицензи","(?i)лицензи.{0,20}(?:№|N|серия).{0,30}\\d"],"severity":"critical","reference":"СП 505.1311500.2021, п. 4.3","section_hint":"Титульный лист"},{"id":"SP505_TITLE_SIGNATURES","group":"structure","description":"Титул: подписи руководителя и исполнителей","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(руководител|исполнител).{0,30}(подпис|фамили)","(?i)(утвержд|согласован).{0,50}(директор|руководител)"],"severity":"major","reference":"СП 505.1311500.2021, п. 4.4","section_hint":"Титульный лист"},{"id":"SP505_SECTION_ANALYSIS","group":"structure","description":"Раздел 'Анализ пожарной опасности объекта защиты' обязателен","section":"any","type":"section_presence","title_regex":"(?i)анализ.{0,20}пожарн.{0,20}опасност","severity":"critical","reference":"СП 505.1311500.2021, п. 5","section_hint":"Раздел 1–2: Анализ пожарной опасности"},{"id":"SP505_SECTION_INPUT_DATA","group":"structure","description":"Раздел 'Исходные данные' обязателен","section":"any","type":"section_presence","title_regex":"(?i)исходн.{0,20}данн","severity":"critical","reference":"СП 505.1311500.2021, п. 6","section_hint":"Раздел 2–3: Исходные данные"},{"id":"SP505_SECTION_METHOD","group":"structure","description":"Раздел 'Наименование использованной методики' обязателен","section":"any","type":"section_presence","title_regex":"(?i)(наименовани.{0,20}(использ|применяем).{0,20}методик|методик.{0,20}использ)","severity":"critical","reference":"СП 505.1311500.2021, п. 7","section_hint":"Раздел 3–4: Наименование методики"},{"id":"SP505_SECTION_RISK_VALUES","group":"structure","description":"Раздел 'Значения расчётных величин пожарного риска' обязателен","section":"any","type":"section_presence","title_regex":"(?i)(значени.{0,30}(расчётн|расчетн).{0,30}(риск|пожарн)|расчётн.{0,20}величин.{0,20}риск)","severity":"critical","reference":"СП 505.1311500.2021, п. 8","section_hint":"Раздел 4–5: Значения расчётных величин"},{"id":"SP505_SECTION_CONCLUSION","group":"structure","description":"Раздел 'Вывод о соответствии/несоответствии' обязателен","section":"any","type":"section_presence","title_regex":"(?i)вывод.{0,30}(соответстви|несоответстви)","severity":"critical","reference":"СП 505.1311500.2021, п. 9","section_hint":"Раздел 5–6: Вывод о соответствии"},{"id":"SP505_SECTION_APPENDICES","group":"structure","description":"Приложения (планы, схемы эвакуации) обязательны","section":"any","type":"section_presence","title_regex":"(?i)приложени","severity":"major","reference":"СП 505.1311500.2021, п. 10","section_hint":"Приложения"},{"id":"SP505_TOC","group":"structure","description":"Оглавление (содержание) должно присутствовать","section":"any","type":"section_presence","title_regex":"(?i)(содержани|оглавлени)","severity":"major","reference":"СП 505.1311500.2021, п. 4.5","section_hint":"Оглавление / Содержание"},{"id":"SP505_PP1084_REF","group":"structure","description":"Ссылка на ПП РФ №1084 от 22.07.2020","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)постановлени.{0,40}правительств.{0,40}1084","(?i)(?:пп|постановление)[ ]*(?:рф|российской[ ]*федерации).{0,15}1084","(?i)22[. ]07[. ]2020.{0,30}1084","(?i)1084.{0,30}22[. ]07[. ]2020","(?i)(?:№|N)[ ]*1084"],"severity":"critical","reference":"ФЗ-123, ПП РФ №1084","section_hint":"Весь отчёт (нормативные ссылки)"},{"id":"SP505_FZ123_REF","group":"structure","description":"Ссылка на ФЗ-123 должна присутствовать","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)федеральн.{0,20}закон.{0,20}123","(?i)фз.{0,5}123","(?i)123.{0,5}фз"],"severity":"critical","reference":"ФЗ-123","section_hint":"Весь отчёт (нормативные ссылки)"},{"id":"METHOD_1140_NAMED","group":"methodology","description":"Для зданий Ф1–Ф4 должен быть указан Приказ №1140","section":"method_name","type":"text_must_contain_any","must_contain_any":["(?i)(приказ.{0,30}(?:мчс|министерств).{0,30}(?:14.11.2022|14\\s*ноябр.{0,10}2022)|№\\s*1140)"],"severity":"critical","reference":"Приказ МЧС от 14.11.2022 №1140","section_hint":"Раздел «Наименование использованной методики»"},{"id":"METHOD_NO_404_FOR_BUILDINGS","group":"methodology","description":"Для зданий Ф1–Ф4 не должна применяться методика №404","section":"method_name","type":"forbidden_text","forbidden":["(?i)(приказ.{0,20}404|методик.{0,20}404|№\\s*404)"],"severity":"critical","reference":"Приказ МЧС №1140 — только для зданий","section_hint":"Раздел «Наименование использованной методики»"},{"id":"METHOD_NO_533_FOR_BUILDINGS","group":"methodology","description":"Для жилых/общественных зданий Ф1–Ф4 не применять методику №533","section":"method_name","type":"forbidden_text","forbidden":["(?i)(приказ.{0,20}533|методик.{0,20}533|№\\s*533)"],"severity":"critical","reference":"Приказ №533 — только для производственных объектов","section_hint":"Раздел «Наименование использованной методики»"},{"id":"METHOD_1140_DATE_CHECK","group":"methodology","description":"Методика №1140 действует с 01.09.2023","section":"method_name","type":"date_method_check","method_id":"1140","valid_from":"2023-09-01","severity":"warning","reference":"Приказ МЧС №1140","section_hint":"Раздел «Наименование использованной методики»"},{"id":"ANALYSIS_FUNC_CLASS","group":"analysis","description":"Класс функциональной пожарной опасности (Ф1–Ф4) должен быть указан","section":"analysis","type":"text_must_match_regex","regex":"(?i)(класс.{0,30}функциональн.{0,30}пожарн.{0,30}опасност.{0,10}Ф[1-4]|Ф[1-4]\\.?[1-6]?)","severity":"critical","reference":"ФЗ-123, ст. 32; СП 505, п. 5.2","section_hint":"Раздел «Анализ пожарной опасности»"},{"id":"ANALYSIS_FIRE_RESISTANCE","group":"analysis","description":"Степень огнестойкости и класс конструктивной пожарной опасности","section":"analysis","type":"text_must_contain_any","must_contain_any":["(?i)степен.{0,20}огнестойкост","(?i)класс.{0,20}конструктивн.{0,20}пожарн"],"severity":"critical","reference":"ФЗ-123, ст. 29–30","section_hint":"Раздел «Анализ пожарной опасности»"},{"id":"ANALYSIS_FLOORS_AND_AREA","group":"analysis","description":"Этажность и площадь здания должны быть указаны","section":"analysis","type":"text_must_contain_all","must_contain_all":["(?i)(этаж|этажност)","(?i)(площад|кв\\.\\s*м|м²|м2)"],"severity":"critical","reference":"СП 505, п. 5.4","section_hint":"Раздел «Анализ пожарной опасности»"},{"id":"ANALYSIS_PPZ_AUPS","group":"analysis","description":"АУПС должна быть упомянута","section":"analysis","type":"text_must_contain_any","must_contain_any":["(?i)(АУПС|автоматическ.{0,20}пожарн.{0,10}сигнализ)"],"severity":"critical","reference":"СП 505, п. 5.5","section_hint":"Раздел «Анализ пожарной опасности» / Системы ППЗ"},{"id":"ANALYSIS_SOUE","group":"analysis","description":"СОУЭ должна быть упомянута","section":"analysis","type":"text_must_contain_any","must_contain_any":["(?i)(СОУЭ|систем.{0,20}оповещени.{0,20}(?:управлени.{0,20}эвакуаци|людей))"],"severity":"critical","reference":"СП 505, п. 5.5","section_hint":"Раздел «Анализ пожарной опасности» / Системы ППЗ"},{"id":"ANALYSIS_AUPT","group":"analysis","description":"Наличие или отсутствие АУПТ должно быть зафиксировано","section":"analysis","type":"text_must_contain_any","must_contain_any":["(?i)(АУПТ|автоматическ.{0,30}пожаротушени)","(?i)(не предусмотрен.{0,20}(?:АУПТ|пожаротушени)|отсутству.{0,20}(?:АУПТ|система пожаротушени))"],"severity":"critical","reference":"Приказ №1140, п. 12","section_hint":"Раздел «Анализ пожарной опасности» / Системы ППЗ"},{"id":"ANALYSIS_SMOKE_PROTECTION","group":"analysis","description":"Система противодымной защиты должна быть упомянута","section":"analysis","type":"text_must_contain_any","must_contain_any":["(?i)(противодымн|дымоудалени|подпор воздух)"],"severity":"major","reference":"СП 7.13130","section_hint":"Раздел «Анализ пожарной опасности» / Системы ППЗ"},{"id":"INPUT_PEOPLE_COUNT","group":"input_data","description":"Численность людей должна быть указана","section":"input_data","type":"text_must_contain_any","must_contain_any":["(?i)(количеств.{0,20}(?:люд|человек|посетител)|численност.{0,20}(?:люд|персонал))"],"severity":"critical","reference":"Приказ №1140, п. 5","section_hint":"Раздел «Исходные данные»"},{"id":"INPUT_MGN","group":"input_data","description":"Учёт маломобильных групп населения (Ф1–Ф3)","section":"input_data","type":"text_must_contain_any","must_contain_any":["(?i)(маломобильн|МГН|немобильн)","(?i)(не предусмотрен.{0,20}маломобильн|маломобильн.{0,20}отсутству)"],"condition":{"object_class_in":["Ф1","Ф2","Ф3"]},"severity":"warning","reference":"Приказ №1140, п. 7","section_hint":"Раздел «Исходные данные»"},{"id":"INPUT_FIRE_LOAD","group":"input_data","description":"Пожарная нагрузка должна быть задана","section":"input_data","type":"text_must_contain_any","must_contain_any":["(?i)(пожарн.{0,20}нагрузк|МДж.{0,10}м|горюч.{0,20}(?:веществ|материал))"],"severity":"critical","reference":"Приказ №1140, п. 6","section_hint":"Раздел «Исходные данные»"},{"id":"INPUT_SCENARIOS","group":"input_data","description":"Сценарии пожара должны быть перечислены","section":"input_data","type":"text_must_contain_any","must_contain_any":["(?i)(сценари.{0,20}пожар|расчётн.{0,20}сценари)"],"severity":"critical","reference":"Приказ №1140, п. 8","section_hint":"Раздел «Исходные данные» / «Сценарии пожара»"},{"id":"INPUT_FIRE_COMPARTMENTS","group":"input_data","description":"Количество пожарных отсеков должно быть указано","section":"input_data","type":"text_must_contain_any","must_contain_any":["(?i)(пожарн.{0,20}отсек|количество.{0,20}отсек)"],"severity":"major","reference":"Приказ №1140","section_hint":"Раздел «Исходные данные»"},{"id":"INPUT_AUPT_RELIABILITY","group":"input_data","description":"Вероятность срабатывания АУПТ (при её наличии)","section":"input_data","type":"text_must_contain_any","must_contain_any":["(?i)(вероятност.{0,20}(?:срабатывани|эффективн).{0,20}АУПТ)","(?i)(P_ауп|P_aup|вероятност.{0,20}пожаротушени)"],"severity":"major","reference":"Приказ №1140, п. 12","section_hint":"Раздел «Исходные данные»"},{"id":"SCENARIOS_WORST_CASE","group":"scenarios","description":"Наихудший сценарий должен быть явно выделен","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(наихудш.{0,20}сценари|наиболее.{0,20}(?:опасн|неблагоприятн).{0,20}сценари)","(?i)(расчётн.{0,20}сценари.{0,20}обоснован|сценари.{0,20}максимальн.{0,20}риск)"],"severity":"critical","reference":"Приказ №1140, п. 8","section_hint":"Раздел «Сценарии пожара»"},{"id":"SCENARIOS_IGNITION","group":"scenarios","description":"Место первоначального загорания должно быть указано","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(место.{0,20}(?:загорани|очаг|первоначальн)|очаг.{0,20}(?:загорани|пожар))"],"severity":"critical","reference":"Приказ №1140, п. 8","section_hint":"Раздел «Сценарии пожара»"},{"id":"SCENARIOS_OFP","group":"scenarios","description":"Опасные факторы пожара должны быть перечислены","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(опасн.{0,20}фактор.{0,20}пожар|ОФП)","(?i)(температур.{0,10}(?:пожар|газ)|оптическ.{0,20}плотност.{0,20}дым)"],"severity":"critical","reference":"Приказ №1140, п. 9","section_hint":"Раздел «Сценарии пожара» / «Опасные факторы пожара»"},{"id":"SCENARIOS_DOOR_STATE","group":"scenarios","description":"Состояние дверей при пожаре должно быть оговорено","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(двер.{0,20}(?:открыт|закрыт|положени)|положени.{0,20}двер)"],"severity":"major","reference":"Приказ №1140, п. 8.3","section_hint":"Раздел «Сценарии пожара»"},{"id":"SCENARIOS_MIN_COUNT","group":"scenarios","description":"Не менее 2 сценариев пожара","section":"any","type":"count_pattern_min","pattern":"(?i)сценари[йи]?\\s*(?:пожар[аея]?)?\\s*[№#]?\\s*\\d+","min_count":2,"severity":"major","reference":"Приказ №1140, п. 8","section_hint":"Раздел «Сценарии пожара»"},{"id":"RISK_T_BL_CALC","group":"risk_calculation","description":"Время блокирования путей эвакуации (t_бл)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(t_?бл|время.{0,20}блокировани)"],"severity":"critical","reference":"Приказ №1140, п. 9","section_hint":"Раздел «Расчёт блокирования путей эвакуации»"},{"id":"RISK_T_EV_CALC","group":"risk_calculation","description":"Время эвакуации (t_эв) должно быть рассчитано","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(t_?эв|t_?р|время.{0,20}эвакуаци)"],"severity":"critical","reference":"Приказ №1140, п. 10","section_hint":"Раздел «Расчёт времени эвакуации»"},{"id":"RISK_T_START","group":"risk_calculation","description":"Время начала эвакуации (t_нэ)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(t_?нэ|время.{0,20}начал.{0,20}эвакуаци)"],"severity":"critical","reference":"Приказ №1140, п. 10.2","section_hint":"Раздел «Расчёт времени эвакуации»"},{"id":"RISK_FIRE_PROB","group":"risk_calculation","description":"Вероятность возникновения пожара (Q_пож)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(Q_?пож|вероятност.{0,20}возникновени.{0,20}пожар)"],"severity":"critical","reference":"Приказ №1140, п. 4","section_hint":"Раздел «Расчёт пожарного риска»"},{"id":"RISK_PRESENCE_COEFF","group":"risk_calculation","description":"Вероятность присутствия людей (K_пр)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(K_?пр|коэффициент.{0,20}присутстви)"],"severity":"major","reference":"Приказ №1140, п. 5","section_hint":"Раздел «Расчёт пожарного риска»"},{"id":"RISK_MODELING_SOFTWARE","group":"risk_calculation","description":"ПО для моделирования должно быть указано","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(FDS|FireFOAM|PyroSim|СИТИС|Fenics|програм.{0,20}(?:моделировани|расчёт).{0,20}(?:пожар|динамик))"],"severity":"major","reference":"Приказ №1140, п. 9.1","section_hint":"Раздел «Расчёт блокирования путей эвакуации»"},{"id":"RISK_FINAL_VALUE","group":"risk_calculation","description":"Итоговое значение индивидуального пожарного риска","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(индивидуальн.{0,20}пожарн.{0,20}риск.{0,50}10|Q_?в.{0,30}=.{0,30}\\d)"],"severity":"critical","reference":"Приказ №1140, п. 4","section_hint":"Раздел «Значения расчётных величин пожарного риска»"},{"id":"RISK_VALUE_RANGE","group":"risk_calculation","description":"Значение риска должно быть в допустимом диапазоне (< 1)","section":"risk_values","type":"numeric_range_check","max_value":1.0,"min_value":1e-12,"severity":"critical","reference":"ФЗ-123, ст. 79","section_hint":"Раздел «Значения расчётных величин пожарного риска»"},{"id":"CONCLUSION_EXPLICIT","group":"conclusion","description":"Вывод о соответствии/несоответствии должен быть явным","section":"conclusion","type":"text_must_contain_any","must_contain_any":["(?i)(соответству.{0,30}(?:допустим|нормативн).{0,30}(?:значени|уровн).{0,20}(?:риск|пожарн))","(?i)(не превышает.{0,30}(?:допустим|нормативн).{0,20}(?:значени|уровн))","(?i)(несоответству.{0,30}(?:допустим|нормативн))"],"severity":"critical","reference":"СП 505, п. 9","section_hint":"Раздел «Вывод о соответствии»"},{"id":"CONCLUSION_THRESHOLD","group":"conclusion","description":"Пороговое значение 10⁻⁶ год⁻¹ должно быть упомянуто","section":"conclusion","type":"text_must_contain_any","must_contain_any":["(?i)(10.{0,5}[-−–].{0,3}6|одна.{0,20}миллионн|1.{0,5}[·×].{0,5}10.{0,5}[-−–]6)"],"severity":"major","reference":"ФЗ-123, ст. 79","section_hint":"Раздел «Вывод о соответствии»"},{"id":"CONCLUSION_MEASURES","group":"conclusion","description":"При несоответствии обязательны мероприятия","section":"any","type":"conditional_text_check","condition_regex":"(?i)(?:несоответству|(?<!не )превышает.{0,20}допустим)","required_if_condition":["(?i)(мероприяти.{0,20}(?:снижени|уменьшени).{0,20}риск|дополнительн.{0,20}мероприяти)"],"severity":"critical","reference":"ФЗ-123, ст. 78","section_hint":"Раздел «Вывод» / «Мероприятия по снижению риска»"},{"id":"APPENDIX_FLOOR_PLANS","group":"appendices","description":"Поэтажные планы здания должны быть приложены","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(поэтажн.{0,20}план|план.{0,20}этаж)"],"severity":"critical","reference":"СП 505, п. 10.1","section_hint":"Приложения (поэтажные планы)"},{"id":"APPENDIX_EVACUATION","group":"appendices","description":"Схемы путей эвакуации должны быть приложены","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(схем.{0,20}(?:путей.{0,20}эвакуаци|эвакуаци)|план.{0,20}эвакуаци)"],"severity":"critical","reference":"Приказ №1140, п. 10","section_hint":"Приложения (схемы эвакуации)"},{"id":"APPENDIX_MODELING","group":"appendices","description":"Результаты моделирования пожара должны быть приложены","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(результат.{0,20}моделировани|график.{0,20}(?:опасн.{0,10}фактор|температур|ОФП))"],"severity":"major","reference":"Приказ №1140, п. 9.3","section_hint":"Приложения (результаты моделирования)"},{"id":"APPENDIX_RISK_TABLE","group":"appendices","description":"Сводная таблица результатов расчёта риска по сценариям","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(сводн.{0,20}таблиц.{0,30}(?:сценари|риск|результат))"],"severity":"major","reference":"СП 505, п. 10.3","section_hint":"Приложения (сводная таблица риска)"},{"id":"CROSS_AUPT_CONSISTENCY","group":"logical_cross","description":"Упоминание АУПТ в разделах должно быть согласовано","type":"cross_section_consistency","sections":["analysis","input_data","risk_values"],"check":"aupt_presence_consistent","severity":"major","reference":"Приказ №1140, п. 12","section_hint":"Сопоставление разделов: Анализ / Исходные данные / Расчёт"},{"id":"CROSS_RISK_CONCLUSION","group":"logical_cross","description":"Числовое значение риска (из раздела расчёта) и текст вывода должны быть согласованы","type":"numeric_vs_text_consistency","threshold":1e-06,"conclusion_positive_regex":"(?i)соответству.{0,30}допустим","conclusion_negative_regex":"(?i)(?:несоответству|(?<!не )превышает.{0,20}допустим)","severity":"critical","reference":"ФЗ-123, ст. 79","section_hint":"Сопоставление: Расчёт риска ↔ Вывод о соответствии"},{"id":"SCENARIO_WORST_JUSTIFIED","group":"scenarios","description":"Обоснование выбора наихудшего сценария: должны быть указаны критерии (наибольшая опасность для эвакуации / наибольшая пожарная нагрузка)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(наихудш.{0,30}(сценари|условия).{0,50}(обоснован|выбран|принят))","(?i)(наиболее.{0,20}(опасн|неблагоприятн).{0,30}сценари.{0,30}(обоснован|выбран|принят))","(?i)(обоснован.{0,30}выбор.{0,30}сценари)","(?i)(сценари.{0,20}(максимальн|наибольш).{0,30}(риск|опасност|нагрузк))"],"severity":"critical","reference":"Приказ №1140, п. 8; типовое замечание МЧС «Не обоснован выбор сценария пожара»","section_hint":"Раздел «Сценарии пожара» / «Исходные данные»"},{"id":"SCENARIO_IGNITION_NEAR_EXIT","group":"scenarios","description":"Место очага пожара обосновано: у наиболее опасного эвакуационного выхода или в зоне наибольшей пожарной нагрузки","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(очаг.{0,30}(у|вблизи|рядом).{0,30}(выход|эвакуаци|лестниц))","(?i)(место.{0,30}(загорани|очаг).{0,30}(обоснован|выбран).{0,50}(нагрузк|выход|опасн))","(?i)(наиболее.{0,20}(опасн|нагружен).{0,30}(помещени|зон).{0,30}(очаг|загорани))","(?i)(зона.{0,20}(максимальн|наибольш).{0,20}(пожарн.{0,10}нагрузк|горюч).{0,30}(очаг|загорани))"],"severity":"major","reference":"Приказ №1140, п. 8.2; типовое замечание «Неправильно выбрано место очага пожара»","section_hint":"Раздел «Сценарии пожара»"},{"id":"SCENARIO_NORMAL_OPERATION","group":"scenarios","description":"Сценарии соответствуют нормальной эксплуатации объекта (не включены нехарактерные/аварийные ситуации без обоснования)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(нормальн.{0,20}(эксплуатаци|режим|функционировани))","(?i)(характерн.{0,20}(сценари|ситуаци|пожар))","(?i)(типичн.{0,20}(сценари|пожар).{0,30}(данн.{0,10}(класс|тип)|объект))","(?i)(сценари.{0,30}(характерн|типичн|нормальн).{0,30}(объект|здани|эксплуатаци))","(?i)(эксплуатационн.{0,20}(режим|сценари|нагрузк))"],"severity":"warning","reference":"Приказ №1140, п. 8.1; типовое замечание «Включены нехарактерные сценарии»","section_hint":"Раздел «Сценарии пожара»"},{"id":"FIRE_LOAD_SOURCE_JUSTIFIED","group":"input_data","description":"Источник данных по пожарной нагрузке указан (ГОСТ, СП, справочник, измерения) — недопустимо принимать «по умолчанию» без ссылки","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(пожарн.{0,20}нагрузк.{0,50}(ГОСТ|СП|справочник|СТО|НПБ|приложени|таблиц))","(?i)((ГОСТ|СП|справочник).{0,50}пожарн.{0,20}нагрузк)","(?i)(нагрузк.{0,30}принят.{0,50}(согласно|по|источник|литератур|ГОСТ|СП))","(?i)(удельн.{0,20}пожарн.{0,20}нагрузк.{0,30}(МДж|кДж).{0,50}(ГОСТ|СП|источник|принят))"],"severity":"critical","reference":"Приказ №1140, п. 6; типовое замечание «Не доказана репрезентативность исходных данных»","section_hint":"Раздел «Исходные данные» / «Анализ пожарной опасности»"},{"id":"FIRE_LOAD_MATCHES_ROOM_TYPE","group":"input_data","description":"Пожарная нагрузка соответствует типу помещения (не занижена, не взята из несоответствующего источника)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(пожарн.{0,20}нагрузк.{0,30}(соответству|характерн|типичн).{0,30}(помещени|тип|назначени))","(?i)(нагрузк.{0,20}(кабинет|коридор|торгов|склад|произво|офис|жил).{0,30}(МДж|принят))","(?i)(категори.{0,20}помещени.{0,50}(нагрузк|горюч).{0,30}(соответству|принят))","(?i)(нагрузк.{0,30}соответствует.{0,30}(тип|назначени|категори).{0,30}помещени)","(?i)(нагрузк.{0,30}(офис|кабинет|офисн).{0,20}(МДж|принят|взят))"],"severity":"warning","reference":"Приказ №1140, п. 6; типовое замечание «Некорректно заданы горючая нагрузка и её свойства»","section_hint":"Раздел «Исходные данные»"},{"id":"DOORS_WORST_CASE_MODELED","group":"scenarios","description":"Наихудшее положение дверей/проёмов проверено: рассмотрены варианты открытых и закрытых дверей, в т.ч. противопожарных","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(двер.{0,20}(открыт|закрыт).{0,50}(вариант|сценари|провер|наихудш))","(?i)(наихудш.{0,20}(положени|состояни).{0,20}двер)","(?i)(противопожарн.{0,20}двер.{0,30}(открыт|закрыт|положени).{0,30}(провер|учтен|рассмотр))","(?i)(рассмотрен.{0,20}вариант.{0,20}(открытых|закрытых).{0,20}двер)"],"severity":"critical","reference":"Приказ №1140, п. 8.3; типовое замечание «Не учтено наихудшее положение дверей/проёмов»","section_hint":"Раздел «Сценарии пожара» / «Расчёт блокирования»"},{"id":"FIRE_DOORS_CONSIDERED","group":"scenarios","description":"Противопожарные двери упомянуты в контексте сценариев (открыты или закрыты в зависимости от наихудшего условия)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(противопожарн.{0,20}двер.{0,30}(EI|REI|E\\d|открыт|закрыт|учтен|принят))","(?i)(двер.{0,20}(EI|REI|противопожарн).{0,30}(открыт|закрыт|положени|сценари))"],"severity":"major","reference":"Приказ №1140, п. 8.3; типовое замечание «Не учтено наихудшее положение дверей»","section_hint":"Раздел «Сценарии пожара»"},{"id":"T_NE_JUSTIFIED_BY_SOUE","group":"risk_calculation","description":"Время начала эвакуации (t_нэ) обосновано через тип СОУЭ и приложение к методике (не принято произвольно)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(t_?нэ.{0,50}(СОУЭ|тип.{0,10}(1|2|3|4|5)|оповещени).{0,30}(приложени|методик|таблиц))","(?i)(время.{0,20}начал.{0,20}эвакуаци.{0,50}(СОУЭ|тип.{0,5}(1|2|3|4|5)).{0,50}(принят|определен|таблиц))","(?i)(t_?нэ.{0,30}=.{0,30}\\d.{0,10}с.{0,50}(СОУЭ|оповещени|таблиц|приложени|методик))"],"severity":"critical","reference":"Приказ №1140, Приложение; типовое замечание «Неверно определено время начала эвакуации»","section_hint":"Раздел «Расчёт времени эвакуации»"},{"id":"T_NE_NOT_UNDERESTIMATED","group":"risk_calculation","description":"Время начала эвакуации не занижено — для СОУЭ типов 1–2 должно быть не менее нормативных значений из методики","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(t_?нэ.{0,20}=.{0,20}[1-9]\\d?\\s*(с|сек|мин))","(?i)(время.{0,20}начал.{0,20}эвакуаци.{0,30}(составляет|равно|принято).{0,20}[1-9]\\d?\\s*(с|сек|мин))"],"severity":"major","reference":"Приказ №1140, Приложение; типовое замечание «Время начала эвакуации взято слишком рано»","section_hint":"Раздел «Расчёт времени эвакуации»"},{"id":"MGN_PARAMS_JUSTIFIED","group":"input_data","description":"Параметры МГН (скорость движения, доля в составе людей) обоснованы или явно указано что МГН отсутствуют","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(маломобильн.{0,50}(скорост|доля|состав|параметр|учтен|принят|обоснован))","(?i)((МГН|маломобильн).{0,30}(не предусмотрен|отсутству|не рассматрива|не учитыва))","(?i)(групп.{0,20}(население|людей).{0,30}(маломобильн|МГН|ограничен.{0,15}(возможност|передвижени)))"],"severity":"major","reference":"Приказ №1140, п. 7; типовое замечание «Неверно заданы параметры маломобильных групп»","section_hint":"Раздел «Исходные данные» / «Расчёт времени эвакуации»"},{"id":"EVACUATION_ALL_PEOPLE_COVERED","group":"risk_calculation","description":"Все эвакуируемые охвачены расчётом — последний человек должен покинуть здание (не только «основной поток»)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(последн.{0,20}(человек|эвакуируем|посетител).{0,30}(выход|покидает|эвакуируется))","(?i)(все.{0,20}(люд|эвакуируем|человек).{0,30}(учтен|охвачен|включен).{0,30}расчёт)","(?i)(расчётн.{0,20}время.{0,20}эвакуаци.{0,50}(всех|последн).{0,20}(люд|человек|эвакуируем))","(?i)(включая.{0,20}последн.{0,20}(человек|эвакуируем))","(?i)(t_?эв.{0,50}(все|последн).{0,20}(эвакуируем|людей|человек))"],"severity":"critical","reference":"Приказ №1140, п. 10; типовое замечание «Не все люди моделируются / не учтена последняя точка выхода»","section_hint":"Раздел «Расчёт времени эвакуации»"},{"id":"PPZ_COEFFICIENTS_JUSTIFIED","group":"risk_calculation","description":"Коэффициенты учёта систем ППЗ (K_пс, K_со, K_пд, K_ауп) обоснованы: указано, почему принято значение 0 или 1 (не произвольно)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(K_?п[сдоа].{0,10}=.{0,10}[01][,.]?\\d*.{0,50}(соответству|обоснован|принят|согласно|методик))","(?i)(коэффициент.{0,20}(систем.{0,10}(противопожарн|ППЗ)|пожарн.{0,10}сигнализ|СОУЭ|АУПТ|противодымн).{0,30}(принят|=|равен).{0,10}[01])","(?i)((K_?пс|K_?со|K_?пд|K_?ауп).{0,50}(принят|=|равен|обоснован).{0,20}(0|1|0,\\d|1,0))"],"severity":"critical","reference":"Приказ №1140, пп. 11–14; типовое замечание «Неверно применены коэффициенты учёта систем ППЗ»","section_hint":"Раздел «Расчёт пожарного риска» / «Значения расчётных величин»"},{"id":"PPZ_REALISTIC_EFFICIENCY","group":"risk_calculation","description":"Параметры эффективности систем ППЗ реалистичны — нельзя принимать нереалистичные значения без нормативного обоснования","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(эффективност.{0,20}(систем.{0,10}(ППЗ|противопожарн|сигнализ|пожаротушени)).{0,50}(подтвержден|обоснован|согласно|нормат|ГОСТ|СП))","(?i)(вероятност.{0,20}(эффективн|срабатывани).{0,30}(АУПТ|АУПС|СОУЭ|противодымн).{0,50}(принят|согласно|ГОСТ|СП|нормат|обоснован))","(?i)(параметры.{0,20}(систем.{0,20}(ППЗ|противопожарн)).{0,30}(обоснован|принят.{0,20}согласно|соответствуют))","(?i)(систем.{0,20}(ППЗ|противопожарн).{0,30}(соответствуют|работоспособн|исправн).{0,30}(требованиям|нормат|ГОСТ|СП))","(?i)(коэффициент.{0,30}(принят|обоснован).{0,30}(согласно|методик|ГОСТ|СП|нормат))"],"severity":"warning","reference":"Приказ №1140, пп. 11–14; типовое замечание «Приняты нереалистичные параметры эффективности систем защиты»","section_hint":"Раздел «Исходные данные» / «Расчёт пожарного риска»"},{"id":"AUPT_COEFFICIENT_CORRECT","group":"risk_calculation","description":"Коэффициент K_ауп принят корректно: =0 если АУПТ отсутствует, с обоснованием если АУПТ есть","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(K_?ауп.{0,5}=.{0,5}0.{0,50}(АУПТ.{0,20}(не предусмотрен|отсутству)|без.{0,10}АУПТ))","(?i)(K_?ауп.{0,5}=.{0,10}[01].{0,50}(принят|обоснован|согласно))","(?i)(коэффициент.{0,20}АУПТ.{0,30}(принят|=|равен).{0,10}[01].{0,50}(обоснован|согласно|методик|ГОСТ))"],"severity":"critical","reference":"Приказ №1140, п. 12; типовое замечание «Ошибочно учтена/не учтена АУПТ»","section_hint":"Раздел «Расчёт пожарного риска»"},{"id":"INPUT_DATA_SOURCES_LISTED","group":"input_data","description":"Источники исходных данных перечислены (ГОСТ, СП, справочники, технические паспорта, результаты измерений)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(исходн.{0,20}данн.{0,50}(принят|взят|получен).{0,30}(ГОСТ|СП|СТО|справочник|паспорт|измерени|техническ))","(?i)(источник.{0,20}(исходн|данн).{0,30}(ГОСТ|СП|нормат|справочник))","(?i)(перечень.{0,20}(использованн|принятых).{0,20}(источник|норматив|литератур))"],"severity":"critical","reference":"Приказ №1140, п. 4; типовое замечание «Не доказана репрезентативность исходных данных»","section_hint":"Раздел «Исходные данные»"},{"id":"FIRE_FREQUENCY_JUSTIFIED","group":"input_data","description":"Вероятность/частота возникновения пожара обоснована: указан источник (статистика МЧС, нормативы, справочник надёжности)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(Q_?пож.{0,50}(принят|источник|согласно|статистик|МЧС|ВНИИПО|справочник|нормат))","(?i)(частот.{0,20}(возникновени|пожар).{0,50}(принят|источник|статистик|согласно|справочник))","(?i)(вероятност.{0,20}(пожар|возгорани).{0,50}(принят.{0,30}(согласно|по|источник)|статистик|МЧС|ВНИИПО))"],"severity":"critical","reference":"Приказ №1140, п. 4; типовое замечание «Отсутствует обоснование частоты возникновения пожара»","section_hint":"Раздел «Исходные данные» / «Расчёт пожарного риска»"},{"id":"METHOD_APPLICABLE_DATE","group":"methodology","description":"Методика №1140 применяется после 01.09.2023; при реконструкции/перепланировке/изменении назначения — обязательно по новой методике","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(расчёт.{0,30}(выполнен|проведён).{0,50}(методик.{0,20}(1140|от\\s*14.11.2022)))","(?i)(применяется.{0,20}методик.{0,20}(1140|приказ.{0,20}1140))","(?i)(методик.{0,20}1140.{0,30}(вступил|введён|действует|применяется))","(?i)(методик.{0,20}применяется.{0,20}с.{0,20}01)","(?i)(применяется.{0,30}с\\s*01\\.09\\.2023)","(?i)(введён.{0,20}в\\s*действие.{0,20}с\\s*01)","(?i)(1140.{0,30}применяется|применяется.{0,30}1140)"],"severity":"warning","reference":"Приказ №1140; типовое замечание «Расчёт выполнен по методике, не действующей для данного объекта или даты работ»","section_hint":"Раздел «Наименование использованной методики»"},{"id":"METHOD_SCOPE_MATCHES_OBJECT","group":"methodology","description":"Объект расчёта соответствует области применения методики №1140 (здания/пожарные отсеки Ф1–Ф4, не производственные объекты)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(методика.{0,20}1140.{0,50}(применяется|предназначен|здани|пожарн.{0,10}отсек|Ф[1-4]))","(?i)(Ф[1-4].{0,100}методик.{0,30}1140)","(?i)(объект.{0,30}(Ф[1-4]|жилой|общественн|административн|учебн|торгов))"],"severity":"critical","reference":"Приказ №1140, п. 1; типовое замечание «Неверно определён объект и область применения методики»","section_hint":"Раздел «Наименование использованной методики» / «Анализ пожарной опасности»"},{"id":"FIRE_MODEL_JUSTIFIED","group":"risk_calculation","description":"Выбор расчётной модели пожара (зонная/полевая) обоснован применительно к геометрии и назначению помещения","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(полев.{0,20}(модел|метод).{0,50}(обоснован|применён|выбран|использован))","(?i)(зонн.{0,20}(модел|метод).{0,50}(обоснован|применён|выбран|использован))","(?i)(модел.{0,20}(пожар|горени).{0,30}(выбран|обоснован|принят).{0,50}(геометри|помещени|сложн|атри))","(?i)(расчётн.{0,20}(область|домен|сетк).{0,30}(определен|обоснован|принят))"],"severity":"major","reference":"Приказ №1140, п. 9; типовое замечание «Неправильно определено время блокирования путей эвакуации»","section_hint":"Раздел «Расчёт блокирования путей эвакуации»"},{"id":"BLOCKING_TIME_CORRECT_DOMAIN","group":"risk_calculation","description":"Время блокирования определено для расчётной области, включающей все пути эвакуации (не только очаговое помещение)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(t_?бл.{0,30}(определен|рассчитан).{0,50}(пут.{0,10}эвакуаци|коридор|лестниц|выход))","(?i)(время.{0,20}блокировани.{0,30}(пут.{0,10}эвакуаци|всех.{0,10}выход|расчётн.{0,10}(область|зон)))","(?i)(критическ.{0,20}(ОФП|факторы).{0,30}(пут.{0,10}эвакуаци|выход|коридор).{0,30}(определен|достигают|рассчитан))"],"severity":"critical","reference":"Приказ №1140, п. 9.2; типовое замечание «Неправильно определено время блокирования путей эвакуации»","section_hint":"Раздел «Расчёт блокирования путей эвакуации»"},{"id":"REPORT_INTERNAL_CONSISTENCY","group":"logical_cross","description":"Прослеживается чёткая связь: анализ пожарной опасности → сценарий → исходные данные → расчёт → итоговый риск (отчёт не выглядит формальным)","section":"any","type":"text_must_contain_all","must_contain_all":["(?i)(анализ.{0,20}пожарн.{0,20}опасност)","(?i)(сценари.{0,20}пожар.{0,10}[№#]?\\s*\\d)","(?i)(исходн.{0,20}данн)","(?i)(Q_?в|индивидуальн.{0,20}пожарн.{0,20}риск)"],"severity":"critical","reference":"СП 505, п. 5–9; типовое замечание «Отсутствует чёткая связь между разделами — расчёт выглядит формальным»","section_hint":"Весь отчёт (проверка структурной полноты)"},{"id":"DATA_JUSTIFICATION_PRESENT","group":"input_data","description":"Обоснование исходных данных отражено в отчёте (МЧС отдельно указывает на необходимость обоснований)","section":"any","type":"text_must_contain_any","must_contain_any":["(?i)(обоснован.{0,20}(исходн.{0,10}данн|принятых.{0,10}(параметр|значени|данн)))","(?i)(принятые.{0,20}(значени|данн|параметр).{0,30}(обоснован|подтвержд|соответству))","(?i)(исходн.{0,20}данн.{0,30}(обоснован|приведен.{0,20}обоснован|с\\s+обоснованием))"],"severity":"critical","reference":"Приказ №1140, п. 4; разъяснения МЧС; типовое замечание «Отчёт не содержит достаточного обоснования исходных данных»","section_hint":"Раздел «Исходные данные»"}];
+
+var GROUP_NAMES = {
+  structure:"Структура отчёта (СП 505)",
+  methodology:"Выбор методики",
+  analysis:"Анализ пожарной опасности",
+  input_data:"Исходные данные",
+  scenarios:"Сценарии пожара",
+  risk_calculation:"Расчёт пожарного риска",
+  conclusion:"Вывод о соответствии",
+  appendices:"Приложения",
+  logical_cross:"Логические проверки"
+};
+
+// ════════════ СОСТОЯНИЕ ════════════
+var curFile = null;
+
+// ════════════ ЗАГРУЗКА ФАЙЛА ════════════
+var dz = document.getElementById('dz');
+var fileInput = document.getElementById('fileInput');
+
+dz.addEventListener('click', function(){ fileInput.click(); });
+
+dz.addEventListener('dragover', function(e){
+  e.preventDefault(); e.stopPropagation();
+  dz.classList.add('over');
+});
+dz.addEventListener('dragleave', function(e){
+  e.preventDefault(); e.stopPropagation();
+  dz.classList.remove('over');
+});
+dz.addEventListener('drop', function(e){
+  e.preventDefault(); e.stopPropagation();
+  dz.classList.remove('over');
+  if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length){
+    handleFile(e.dataTransfer.files[0]);
+  }
+});
+
+fileInput.addEventListener('change', function(){
+  if(fileInput.files && fileInput.files.length){
+    handleFile(fileInput.files[0]);
+  }
+});
+
+function handleFile(f){
+  var ext = f.name.split('.').pop().toLowerCase();
+  if(ext !== 'docx' && ext !== 'pdf'){
+    alert('Поддерживаются только файлы DOCX и PDF.\nВыбран файл: ' + f.name);
+    return;
+  }
+  curFile = f;
+  renderChip();
+  if(ext === 'docx'){
+    document.getElementById('docxInfo').style.display = 'block';
+  }
+}
+
+function renderChip(){
+  var box = document.getElementById('fileChip');
+  if(!curFile){ box.innerHTML = ''; updateRunBtn(); return; }
+  var ext = curFile.name.split('.').pop().toLowerCase();
+  var size = curFile.size > 1048576
+    ? (curFile.size/1048576).toFixed(1) + ' МБ'
+    : Math.round(curFile.size/1024) + ' КБ';
+  box.innerHTML =
+    '<div class="file-chip">' +
+      '<span class="chip-ext ext-' + ext + '">' + ext.toUpperCase() + '</span>' +
+      '<span class="chip-name" title="' + esc(curFile.name) + '">' + esc(curFile.name) + '</span>' +
+      '<span class="chip-size">' + size + '</span>' +
+      '<span class="chip-del" id="chipDel">&#10005;</span>' +
+    '</div>';
+  document.getElementById('chipDel').addEventListener('click', function(e){
+    e.stopPropagation();
+    curFile = null;
+    fileInput.value = '';
+    document.getElementById('docxInfo').style.display = 'none';
+    renderChip();
+  });
+  updateRunBtn();
+}
+
+document.getElementById('pasteArea').addEventListener('input', updateRunBtn);
+
+function updateRunBtn(){
+  var pasteLen = document.getElementById('pasteArea').value.trim().length;
+  document.getElementById('runBtn').disabled = (!curFile && pasteLen < 50);
+}
+
+// ════════════ КНОПКИ ════════════
+document.getElementById('runBtn').addEventListener('click', runCheck);
+document.getElementById('clrBtn').addEventListener('click', resetAll);
+
+function resetAll(){
+  curFile = null;
+  fileInput.value = '';
+  document.getElementById('pasteArea').value = '';
+  document.getElementById('docxInfo').style.display = 'none';
+  renderChip();
+  document.getElementById('clrBtn').style.display = 'none';
+  document.getElementById('main').innerHTML =
+    '<div class="placeholder">' +
+    '<div class="ph-icon">&#128269;</div>' +
+    '<div class="ph-title">Загрузите отчёт для проверки</div>' +
+    '<div class="ph-sub">Перетащите DOCX-файл в панель слева, либо вставьте текст отчёта в поле.</div>' +
+    '</div>';
+}
+
+// ════════════ ИЗВЛЕЧЕНИЕ ТЕКСТА ИЗ DOCX ════════════
+// DOCX = ZIP-архив. Текст лежит в word/document.xml внутри тегов <w:t>.
+// Распаковываем ZIP средствами браузера (DecompressionStream).
+async function extractDocx(file){
+  var buf = await file.arrayBuffer();
+  var bytes = new Uint8Array(buf);
+  var target = 'word/document.xml';
+
+  // Ищем все local file headers (сигнатура PK\x03\x04)
+  for(var i = 0; i < bytes.length - 30; i++){
+    if(bytes[i]===0x50 && bytes[i+1]===0x4B && bytes[i+2]===0x03 && bytes[i+3]===0x04){
+      var fnLen = bytes[i+26] | (bytes[i+27]<<8);
+      var exLen = bytes[i+28] | (bytes[i+29]<<8);
+      var fnStart = i + 30;
+      var fn = new TextDecoder('utf-8').decode(bytes.slice(fnStart, fnStart+fnLen));
+
+      if(fn === target){
+        var method = bytes[i+8] | (bytes[i+9]<<8);
+        var compSize = (bytes[i+18] | (bytes[i+19]<<8) |
+                        (bytes[i+20]<<16) | (bytes[i+21]<<24)) >>> 0;
+        var dataStart = fnStart + fnLen + exLen;
+        var compData = bytes.slice(dataStart, dataStart + compSize);
+
+        var xml;
+        if(method === 0){
+          // Без сжатия
+          xml = new TextDecoder('utf-8').decode(compData);
+        } else if(method === 8){
+          // Deflate-сжатие
+          if(typeof DecompressionStream === 'undefined'){
+            throw new Error('Браузер не поддерживает распаковку ZIP (DecompressionStream).\nОбновите браузер (Chrome 80+, Edge 80+, Firefox 113+) или используйте поле «Вставить текст».');
+          }
+          var ds = new DecompressionStream('deflate-raw');
+          var w = ds.writable.getWriter();
+          w.write(compData); w.close();
+          var rd = ds.readable.getReader();
+          var chunks = [], total = 0, res;
+          while(!(res = await rd.read()).done){
+            chunks.push(res.value); total += res.value.length;
+          }
+          var merged = new Uint8Array(total), off = 0;
+          for(var c = 0; c < chunks.length; c++){
+            merged.set(chunks[c], off); off += chunks[c].length;
+          }
+          xml = new TextDecoder('utf-8').decode(merged);
+        } else {
+          throw new Error('Неизвестный метод сжатия в DOCX-файле.');
+        }
+
+        // Извлекаем текст из <w:t>...</w:t>, разрывы абзацев из </w:p>
+        xml = xml.replace(/<\/w:p>/g, '\n');
+        var parts = xml.match(/<w:t[^>]*>[^<]*<\/w:t>/g) || [];
+        var text = parts.map(function(p){
+          return p.replace(/<[^>]+>/g, '');
+        }).join(' ');
+        // Декодируем XML-сущности
+        text = text.replace(/&amp;/g,'&').replace(/&lt;/g,'<')
+                   .replace(/&gt;/g,'>').replace(/&quot;/g,'"')
+                   .replace(/&#39;/g,"'").replace(/&apos;/g,"'");
+        return text;
+      }
+    }
+  }
+  throw new Error('Внутри DOCX не найден файл word/document.xml.\nВозможно, файл повреждён или это не DOCX.');
+}
+
+// ════════════ ИЗВЛЕЧЕНИЕ ТЕКСТА ИЗ PDF ════════════
+async function extractPdf(file){
+  var buf = await file.arrayBuffer();
+  var bytes = new Uint8Array(buf);
+  var raw = '';
+  for(var i = 0; i < bytes.length; i++){
+    raw += String.fromCharCode(bytes[i]);
+  }
+  // Ищем текст в скобках внутри потоков PDF: (текст) Tj
+  var text = '';
+  var tjMatches = raw.match(/\(([^()]*)\)\s*Tj/g) || [];
+  var tjArrMatches = raw.match(/\[([^\]]*)\]\s*TJ/g) || [];
+  // Простое извлечение — для текстовых PDF
+  var allParen = raw.match(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g) || [];
+  if(allParen.length > 20){
+    text = allParen.map(function(s){
+      return s.slice(1,-1).replace(/\\(\d{3})/g, function(m,o){
+        return String.fromCharCode(parseInt(o,8));
+      }).replace(/\\([()\\])/g,'$1');
+    }).join(' ');
+  }
+  // Декодируем возможный UTF-8/Win-1251
+  try{
+    text = decodeURIComponent(escape(text));
+  }catch(e){ /* оставляем как есть */ }
+
+  if(text.replace(/[^а-яА-ЯёЁa-zA-Z]/g,'').length < 100){
+    throw new Error('Не удалось извлечь текст из PDF.\n\nВероятно, это скан (изображение) без распознавания текста (OCR),\nлибо PDF использует нестандартное кодирование шрифтов.\n\nРешение: откройте PDF, выделите текст, скопируйте и вставьте\nв поле «Вставьте текст отчёта» в панели слева.');
+  }
+  return text;
+}
+
+// ════════════ ОСНОВНАЯ ПРОВЕРКА ════════════
+async function runCheck(){
+  var pasteText = document.getElementById('pasteArea').value.trim();
+  if(!curFile && pasteText.length < 50) return;
+
+  var btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  document.getElementById('bIcon').innerHTML = '<div class="spin"></div>';
+  document.getElementById('bText').textContent = 'Проверяем...';
+  document.getElementById('main').innerHTML =
+    '<div class="placeholder">' +
+    '<div class="spin" style="width:38px;height:38px;border-width:3px"></div>' +
+    '<div class="ph-title" style="margin-top:18px">Читаем документ...</div>' +
+    '<div class="ph-sub">Извлекаем текст и проверяем по 73 правилам</div></div>';
+
+  try {
+    var rawText = '';
+    var sourceName = '(вставленный текст)';
+
+    if(pasteText.length >= 50){
+      rawText = pasteText;
+    } else if(curFile){
+      sourceName = curFile.name;
+      var ext = curFile.name.split('.').pop().toLowerCase();
+      if(ext === 'docx'){
+        rawText = await extractDocx(curFile);
+      } else {
+        rawText = await extractPdf(curFile);
+      }
+    }
+
+    if(!rawText || rawText.replace(/\s/g,'').length < 50){
+      throw new Error('Извлечённый текст слишком короткий или пустой.\n\nПопробуйте вставить текст отчёта вручную в поле слева:\nоткройте отчёт в Word, нажмите Ctrl+A, затем Ctrl+C,\nи вставьте (Ctrl+V) в поле «Вставьте текст отчёта».');
+    }
+
+    var result = checkReport(rawText);
+    renderResults(result, sourceName);
+
+  } catch(err) {
+    document.getElementById('main').innerHTML =
+      '<div class="err">&#9888; ' + esc(err.message) + '</div>';
+  } finally {
+    btn.disabled = false;
+    document.getElementById('bIcon').innerHTML = '&#9654;';
+    document.getElementById('bText').textContent = 'Проверить повторно';
+    document.getElementById('clrBtn').style.display = 'flex';
+  }
+}
+
+// ════════════ ДВИЖОК ПРАВИЛ ════════════
+var SECTION_PATTERNS = {
+  title_page:/титул|расчет.{0,30}пожарн|оценк.{0,20}пожарн/i,
+  analysis:/анализ.{0,20}пожарн.{0,20}опасност/i,
+  input_data:/исходн.{0,20}данн/i,
+  method_name:/наименовани.{0,20}(?:использ|применяем).{0,20}методик|методик.{0,20}использ/i,
+  risk_values:/значени.{0,30}(?:расч[её]тн).{0,30}(?:риск|пожарн)|расч[её]тн.{0,20}величин.{0,20}риск/i,
+  conclusion:/вывод.{0,30}(?:соответстви|несоответстви)/i,
+  appendices:/приложени/i
+};
+
+function splitSections(text){
+  var sections = {unknown:''};
+  var current = 'unknown';
+  var lines = text.split('\n');
+  for(var i = 0; i < lines.length; i++){
+    var s = lines[i].trim();
+    if(!s) continue;
+    var matched = null;
+    if(s.length < 120){
+      for(var key in SECTION_PATTERNS){
+        if(SECTION_PATTERNS[key].test(s) && key !== current){ matched = key; break; }
+      }
+    }
+    if(matched){ current = matched; if(!sections[current]) sections[current]=''; }
+    sections[current] = (sections[current]||'') + '\n' + s;
+  }
+  return sections;
+}
+
+function extractRiskValues(text){
+  var THR = /(допустим|нормативн|порог|не превышает|установлен|не более|предел)/i;
+  var pats = [
+    /(?:Q_?в|индивидуальн.{0,30}риск).{0,80}?([\d,]+)\s*[·×*]\s*10\s*[-\u2212\u2013]\s*(\d+)/gi,
+    /(?:Q_?в|индивидуальн.{0,30}риск).{0,80}?([\d,]+)\s*[·×*]\s*10\s*\^?\s*[-\u2212\u2013]\s*(\d+)/gi,
+    /(?:Q_?в|риск).{0,50}?([\d.]+)\s*[eE][-\u2212](\d+)/gi
+  ];
+  var seen = {}, vals = [];
+  for(var p = 0; p < pats.length; p++){
+    var m;
+    pats[p].lastIndex = 0;
+    while((m = pats[p].exec(text)) !== null){
+      if(seen[m.index]) continue;
+      var ctxBefore = text.slice(Math.max(0,m.index-120), m.index);
+      var ctxAfter = text.slice(m.index+m[0].length, m.index+m[0].length+60);
+      // Контекст ДО числа: слова «допустимое/порог/установлен» → это порог.
+      // Контекст ПОСЛЕ: только «— пороговое/— допустимое значение» (тире + слово),
+      // НО не «не превышает» (это сравнение расчётного значения с порогом).
+      var thrBefore = THR.test(ctxBefore);
+      var thrAfterStrict = /^[\s—–-]*(?:это\s+)?(?:допустим|нормативн|пороговое|предельн)/i.test(ctxAfter);
+      if(thrBefore || thrAfterStrict) continue;
+      seen[m.index] = true;
+      var man = parseFloat(m[1].replace(',','.'));
+      var exp = parseInt(m[2],10);
+      var v = man * Math.pow(10,-exp);
+      if(v > 0 && v < 1) vals.push(v);
+    }
+  }
+  return vals;
+}
+
+function extractFuncClasses(text){
+  // \b (граница слова) не работает с кириллицей в JS — используем
+  // явные проверки: перед Ф не буква/цифра, после класса не цифра.
+  var found = {}, m;
+  var rx = /(^|[^А-Яа-яA-Za-z0-9])(Ф[1-5](?:\.[1-6])?)(?![0-9])/g;
+  while((m = rx.exec(text)) !== null) found[m[2]] = true;
+  return Object.keys(found);
+}
+
+function reC(pat){
+  // Компилируем regex, убирая ведущий (?i) — флаг i ставим отдельно
+  return new RegExp(pat.replace(/^\(\?i\)/,''), 'i');
+}
+
+function checkReport(rawText){
+  var sections = splitSections(rawText);
+  var riskVals = extractRiskValues(rawText);
+  var funcClasses = extractFuncClasses(rawText);
+
+  var findings = RULES.map(function(rule){
+    var r = applyRule(rule, sections, rawText, riskVals, funcClasses);
+    return Object.assign({}, rule, r);
+  });
+
+  return { findings:findings, riskVals:riskVals,
+           funcClasses:funcClasses, textLen:rawText.length };
+}
+
+function applyRule(rule, sections, rawText, riskVals, funcClasses){
+  var tgt = (rule.section === 'any' || !rule.section)
+    ? rawText : (sections[rule.section] || rawText);
+
+  // Условие применимости
+  if(rule.condition && rule.condition.object_class_in && funcClasses.length){
+    var ok = false;
+    for(var i = 0; i < funcClasses.length; i++){
+      var fc = funcClasses[i], base = fc.slice(0,2);
+      if(rule.condition.object_class_in.indexOf(fc) >= 0 ||
+         rule.condition.object_class_in.indexOf(base) >= 0){ ok = true; break; }
+    }
+    if(!ok) return {status:'SKIP', comment:'Правило неприменимо к данному объекту'};
+  }
+
+  try {
+    switch(rule.type){
+      case 'section_presence': {
+        var rx = reC(rule.title_regex);
+        if(rx.test(rawText)) return {status:'PASS', comment:''};
+        for(var k in sections){ if(rx.test(k)) return {status:'PASS', comment:''}; }
+        return {status:'FAIL', comment:'Раздел не обнаружен в документе'};
+      }
+      case 'text_must_contain_any': {
+        var arr = rule.must_contain_any || [];
+        for(var a = 0; a < arr.length; a++){
+          var mm = reC(arr[a]).exec(tgt);
+          if(mm){
+            return {status:'PASS', comment:'',
+              excerpt: tgt.slice(Math.max(0,mm.index-15), mm.index+55)
+                          .replace(/\n/g,' ').trim()};
+          }
+        }
+        return {status:'FAIL', comment:'Обязательный элемент не найден в тексте'};
+      }
+      case 'text_must_contain_all': {
+        var miss = [];
+        var arr2 = rule.must_contain_all || [];
+        for(var b = 0; b < arr2.length; b++){
+          if(!reC(arr2[b]).test(tgt)) miss.push(arr2[b].replace(/^\(\?i\)/,'').slice(0,35));
+        }
+        if(miss.length) return {status:'FAIL',
+          comment:'Не найдены элементы: ' + miss.join('; ')};
+        return {status:'PASS', comment:''};
+      }
+      case 'text_must_match_regex': {
+        var m3 = reC(rule.regex).exec(tgt);
+        if(m3) return {status:'PASS', comment:'',
+          excerpt: tgt.slice(Math.max(0,m3.index-15), m3.index+55).replace(/\n/g,' ').trim()};
+        return {status:'FAIL', comment:'Обязательный шаблон не найден'};
+      }
+      case 'forbidden_text': {
+        var fb = rule.forbidden || [];
+        for(var f = 0; f < fb.length; f++){
+          var m4 = reC(fb[f]).exec(tgt);
+          if(m4) return {status:'FAIL',
+            comment:'Найден запрещённый элемент: «' + m4[0].slice(0,55) + '»'};
+        }
+        return {status:'PASS', comment:'Запрещённых элементов не найдено'};
+      }
+      case 'count_pattern_min': {
+        var rxg = new RegExp(reC(rule.pattern).source, 'gi');
+        var cnt = (tgt.match(rxg) || []).length;
+        var need = rule.min_count || 1;
+        if(cnt >= need) return {status:'PASS',
+          comment:'Найдено: ' + cnt + ' (требуется ≥ ' + need + ')'};
+        return {status:'FAIL',
+          comment:'Найдено: ' + cnt + ', требуется ≥ ' + need};
+      }
+      case 'numeric_range_check': {
+        if(!riskVals.length) return {status:'WARNING',
+          comment:'Числовые значения риска не извлечены — проверьте вручную'};
+        var bad = riskVals.filter(function(v){
+          return v > (rule.max_value||1) || v < (rule.min_value||0);
+        });
+        if(bad.length) return {status:'FAIL',
+          comment:'Значения вне диапазона: ' +
+            bad.map(function(v){return v.toExponential(2);}).join(', ')};
+        return {status:'PASS',
+          comment:'Значения риска: ' +
+            riskVals.map(function(v){return v.toExponential(2);}).join(', ')};
+      }
+      case 'conditional_text_check': {
+        if(!reC(rule.condition_regex).test(tgt))
+          return {status:'SKIP', comment:'Условие не выполнено'};
+        var req = rule.required_if_condition || [];
+        for(var q = 0; q < req.length; q++){
+          if(!reC(req[q]).test(tgt)) return {status:'FAIL',
+            comment:'Условие выполнено, но ответный элемент отсутствует'};
+        }
+        return {status:'PASS', comment:''};
+      }
+      case 'numeric_vs_text_consistency': {
+        var conclText = sections['conclusion'] || rawText;
+        var isPos = reC(rule.conclusion_positive_regex).test(conclText);
+        var isNeg = reC(rule.conclusion_negative_regex).test(conclText);
+        if(!riskVals.length) return {status:'WARNING',
+          comment:'Числовые значения риска не извлечены — согласованность не проверена'};
+        var maxR = Math.max.apply(null, riskVals);
+        var thr = rule.threshold || 1e-6;
+        if(maxR <= thr && isNeg) return {status:'FAIL',
+          comment:'Несогласованность: риск (' + maxR.toExponential(2) +
+                  ') ≤ 10⁻⁶, но вывод содержит «несоответствует»'};
+        if(maxR > thr && isPos) return {status:'FAIL',
+          comment:'Несогласованность: риск (' + maxR.toExponential(2) +
+                  ') > 10⁻⁶, но вывод содержит «соответствует»'};
+        if(!isPos && !isNeg) return {status:'WARNING',
+          comment:'Вывод о соответствии не обнаружен — проверьте вручную'};
+        return {status:'PASS',
+          comment:'Риск (' + maxR.toExponential(2) + ') и вывод согласованы'};
+      }
+      case 'cross_section_consistency': {
+        // Упрощённая проверка согласованности АУПТ
+        var combined = '';
+        var secs = rule.sections || ['analysis','input_data','risk_values'];
+        for(var s = 0; s < secs.length; s++) combined += ' ' + (sections[secs[s]]||'');
+        var present = /(?:АУПТ|автоматическ.{0,30}пожаротушени)(?!\s*(?:не\s+(?:предусмотр|установл)|отсутств))/i.test(combined);
+        var absent = /(не предусмотр.{0,20}(?:АУПТ|пожаротушени)|АУПТ.{0,20}отсутств|без.{0,10}АУПТ)/i.test(combined);
+        var allMentions = combined.match(/(?:АУПТ|автоматическ.{0,30}пожаротушени).{0,60}/gi) || [];
+        var neg = /(не\s+(?:предусмотр|установл|требу|учитыва)|отсутств|нет\b)/i;
+        if(allMentions.length && allMentions.every(function(m){return neg.test(m);})) present = false;
+        if(present && absent) return {status:'FAIL',
+          comment:'Противоречие: АУПТ упомянута и как установленная, и как отсутствующая'};
+        return {status:'PASS', comment:''};
+      }
+      case 'date_method_check':
+        return {status:'SKIP', comment:'Проверка даты доступна только в Python-версии'};
+      default:
+        return {status:'SKIP', comment:'Тип правила не поддерживается в браузере'};
+    }
+  } catch(e){
+    return {status:'SKIP', comment:'Ошибка проверки: ' + e.message};
+  }
+}
+
+// ════════════ ОТОБРАЖЕНИЕ РЕЗУЛЬТАТОВ ════════════
+function renderResults(result, sourceName){
+  var f = result.findings;
+  var active = f.filter(function(x){return x.status!=='SKIP';});
+  var passes = f.filter(function(x){return x.status==='PASS';});
+  var fails = f.filter(function(x){return x.status==='FAIL';});
+  var warns = f.filter(function(x){return x.status==='WARNING';});
+  var crits = fails.filter(function(x){return x.severity==='critical';});
+  var pct = active.length ? Math.round(passes.length/active.length*100) : 0;
+
+  var h = '';
+
+  // meta
+  h += '<div class="meta"><span>&#128196; ' + esc(sourceName) + '</span>';
+  if(result.funcClasses.length){
+    h += result.funcClasses.map(function(c){
+      return '<span class="meta-chip info">' + c + '</span>';
+    }).join('');
+  }
+  if(result.riskVals.length){
+    h += '<span>Q\u0432: ' + result.riskVals.map(function(v){
+      return '<span class="meta-chip info">' + v.toExponential(2) + '</span>';
+    }).join(' ') + '</span>';
+  }
+  h += '<span style="margin-left:auto;font-size:11px;color:var(--subtle)">' +
+       Math.round(result.textLen/1000) + ' тыс. символов</span></div>';
+
+  // stats
+  h += '<div class="stats">' +
+    '<div class="stat s-all"><div class="stat-n">' + active.length + '</div><div class="stat-l">правил проверено</div></div>' +
+    '<div class="stat s-ok"><div class="stat-n">' + passes.length + '</div><div class="stat-l">пройдено</div></div>' +
+    '<div class="stat s-err"><div class="stat-n">' + fails.length + '</div><div class="stat-l">ошибок</div></div>' +
+    '<div class="stat s-wrn"><div class="stat-n">' + warns.length + '</div><div class="stat-l">предупреждений</div></div>' +
+  '</div>';
+
+  // progress
+  h += '<div class="prog"><div class="prog-head"><span>Соответствие требованиям</span><span>' +
+       pct + '%</span></div><div class="prog-track"><div class="prog-fill" id="pf" style="width:0%"></div></div></div>';
+
+  // filters
+  h += '<div class="filters">' +
+    '<button class="fb on" data-f="all">Все (' + active.length + ')</button>' +
+    '<button class="fb" data-f="fail">Ошибки (' + fails.length + ')</button>' +
+    '<button class="fb" data-f="crit">Критичные (' + crits.length + ')</button>' +
+    '<button class="fb" data-f="pass">Пройдено (' + passes.length + ')</button>' +
+  '</div>';
+
+  // rows by group
+  h += '<div class="rows" id="rowsBox">';
+  var groups = [];
+  f.forEach(function(x){ if(groups.indexOf(x.group)<0) groups.push(x.group); });
+  groups.forEach(function(grp){
+    var gf = f.filter(function(x){return x.group===grp && x.status!=='SKIP';});
+    if(!gf.length) return;
+    h += '<div class="grp" data-grp="' + grp + '">' +
+         (GROUP_NAMES[grp]||grp) + '</div>';
+    gf.forEach(function(x){
+      var cls = x.status==='FAIL' ? (x.severity==='critical'?'rc':'rm')
+              : x.status==='PASS' ? 'rp'
+              : x.status==='WARNING' ? 'rw' : 'rs';
+      var icon = x.status==='FAIL'?'&#10007;'
+               : x.status==='PASS'?'&#10003;'
+               : x.status==='WARNING'?'&#9888;':'&ndash;';
+      var sev = x.status==='PASS'?'OK'
+              : x.status==='WARNING'?'внимание'
+              : (x.severity==='critical'?'критично':x.severity==='major'?'важно':x.severity);
+      var bc = x.status==='PASS'?'bp'
+             : x.status==='WARNING'?'bw'
+             : (x.severity==='critical'?'bc':'bm');
+      var df = x.status==='FAIL'?(x.severity==='critical'?'fail crit':'fail')
+             : x.status==='PASS'?'pass':'warn';
+      h += '<div class="row ' + cls + '" data-f="' + df + '">' +
+        '<div class="ri">' + icon + '</div>' +
+        '<div class="rid">' + esc(x.id) + '</div>' +
+        '<div><div class="rdesc">' + esc(x.description) + '</div>' +
+        (x.comment ? '<div class="rcomment">&rarr; ' + esc(x.comment) + '</div>' : '') +
+        (x.section_hint ? '<div class="rsec">&#128206; ' + esc(x.section_hint) + '</div>' : '') +
+        (x.reference ? '<div class="rref">' + esc(x.reference) + '</div>' : '') +
+        '</div>' +
+        '<div><span class="badge ' + bc + '">' + sev + '</span></div>' +
+      '</div>';
+    });
+  });
+  h += '</div>';
+
+  document.getElementById('main').innerHTML = h;
+
+  setTimeout(function(){
+    var pf = document.getElementById('pf');
+    if(pf) pf.style.width = pct + '%';
+  }, 50);
+
+  // filter handlers
+  var fbtns = document.querySelectorAll('.fb');
+  for(var b = 0; b < fbtns.length; b++){
+    fbtns[b].addEventListener('click', function(){
+      var ff = this.getAttribute('data-f');
+      for(var z = 0; z < fbtns.length; z++) fbtns[z].classList.remove('on');
+      this.classList.add('on');
+      var rows = document.querySelectorAll('.row');
+      for(var r = 0; r < rows.length; r++){
+        var df = (rows[r].getAttribute('data-f')||'').split(' ');
+        rows[r].classList.toggle('hide', ff!=='all' && df.indexOf(ff)<0);
+      }
+      var grps = document.querySelectorAll('.grp');
+      for(var g = 0; g < grps.length; g++){
+        var nx = grps[g].nextElementSibling, vis = false;
+        while(nx && !nx.classList.contains('grp')){
+          if(nx.classList.contains('row') && !nx.classList.contains('hide')) vis = true;
+          nx = nx.nextElementSibling;
+        }
+        grps[g].style.display = vis ? '' : 'none';
+      }
+    });
+  }
+}
+
+function esc(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
